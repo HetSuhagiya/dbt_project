@@ -1,0 +1,33 @@
+name: dbt CI
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  dbt-build:
+    runs-on: ubuntu-latest
+    env:
+      GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dbt
+        run: pip install "dbt-bigquery>=1.10,<2.0"
+
+      - name: Write BigQuery key to a file
+        env:
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+        run: |
+          printf '%s' "$GCP_SA_KEY" > "$RUNNER_TEMP/keyfile.json"
+          echo "GOOGLE_KEYFILE=$RUNNER_TEMP/keyfile.json" >> "$GITHUB_ENV"
+
+      - name: Install dbt packages
+        run: dbt deps --profiles-dir ci
+
+      - name: Build and test
+        run: dbt build --profiles-dir ci
