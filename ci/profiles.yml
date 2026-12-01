@@ -1,0 +1,11 @@
+my_new_project:
+  target: ci
+  outputs:
+    ci:
+      type: bigquery
+      method: service-account
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      dataset: dbt_ci
+      location: europe-west2
+      threads: 4
+      keyfile: "{{ env_var('GOOGLE_KEYFILE') }}"
