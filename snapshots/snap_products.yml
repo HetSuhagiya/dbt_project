@@ -1,0 +1,10 @@
+snapshots:
+  - name: snap_products
+    relation: source('olist', 'products')
+    config: 
+      schema: snapshots
+      unique_key: product_id
+      strategy: check #detect changes by comparing the listed column values
+      check_cols: 
+        - product_category_name
+        - product_weight_g
