@@ -34,3 +34,11 @@ models:
           arguments: 
             to: ref('brazil_states')
             field: state
+
+  - name: days_to_deliver
+    data_tests:
+      - dbt_utils.accepted_range:
+          arguments: 
+            min_value: 0
+          config:
+            severity: warn

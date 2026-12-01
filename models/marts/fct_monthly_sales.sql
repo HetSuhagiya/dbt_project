@@ -17,5 +17,5 @@ round(safe_divide(sum(items_revenue), count(*)), 2) as avg_order_value,
 round(avg(days_to_deliver), 2) as avg_days_to_deliver
 from
 {{ ref('fct_orders') }}
-where order_status not in ('cancelled', 'unavailable') -- Excluded orders with this specific status
+where order_status not in ('canceled', 'unavailable') -- Excluded orders with this specific status
 group by order_month

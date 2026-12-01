@@ -1,0 +1,15 @@
+unit_tests:
+  - name: test_fct_monthly_sales_aggregation
+    description: "Groups orders by month, excludes canceled orders, and calculates revenue, AOV and delivery time."
+    model: fct_monthly_sales
+    given:
+      - input: ref('fct_orders')
+        rows:
+          - {order_date: 2017-01-05, order_status: delivered, customer_unique_id: c1, items_revenue: 100, days_to_deliver: 5}
+          - {order_date: 2017-01-20, order_status: delivered, customer_unique_id: c2, items_revenue: 50, days_to_deliver: 9}
+          - {order_date: 2017-01-25, order_status: canceled, customer_unique_id: c3, items_revenue: 999, days_to_deliver: null}
+          - {order_date: 2017-02-03, order_status: delivered, customer_unique_id: c1, items_revenue: 30, days_to_deliver: 3}
+    expect:
+      rows:
+        - {order_month: 2017-01-01, orders: 2, delivered_orders: 2, unique_customers: 2, revenue: 150, avg_order_value: 75, avg_days_to_deliver: 7}
+        - {order_month: 2017-02-01, orders: 1, delivered_orders: 1, unique_customers: 1, revenue: 30, avg_order_value: 30, avg_days_to_deliver: 3}
