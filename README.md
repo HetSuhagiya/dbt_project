@@ -3,7 +3,10 @@
 A layered dbt project that turns raw Olist e-commerce data into tested,
 analysis-ready tables in BigQuery, with automated CI on every pull request.
 
-![Lineage graph](docs/images/lineage.png)
+<img width="1448" height="615" alt="Lineage" src="https://github.com/user-attachments/assets/83536e5f-a98a-4adb-b422-1fdf8ff04309" />
+<img width="1448" height="615" alt="Lineage_2" src="https://github.com/user-attachments/assets/00073e6e-738e-473a-889c-86e2f4893ce9" />
+<img width="1163" height="308" alt="Snapshot" src="https://github.com/user-attachments/assets/7180ea04-939f-40f9-80e6-70a57956932d" />
+
 
 ## Business questions
 The marts answer:
@@ -13,7 +16,8 @@ The marts answer:
 
 ## Data
 [Olist Brazilian E-Commerce Public Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
-from Kaggle (about 100k orders, 2016-2018). Credit to Olist. [Check the licence on the Kaggle page.]
+from Kaggle (about 100k orders, 2016-2018).![Uploading Lineage_2.png…]()
+
 Seven raw tables are loaded into the BigQuery dataset `olist_raw`.
 
 ## Architecture
