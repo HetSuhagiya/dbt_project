@@ -1,0 +1,42 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: "One row per order, with revenue, payment and delivery metrics."
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_unique_id
+        data_tests:
+          - not_null
+      - name: customer_state
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('brazil_states')
+                field: state_code
+      - name: days_to_deliver
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+              config:
+                severity: warn
+
+  - name: dim_customers
+    description: "One row per unique customer, with order history and lifetime revenue."
+    columns:
+      - name: customer_unique_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: fct_monthly_sales
+    description: "One row per month. Orders, revenue, AOV and delivery time. Excludes cancelled and unavailable orders."
+    columns:
+      - name: order_month
+        data_tests:
+          - unique
+          - not_null
