@@ -1,4 +1,4 @@
-my_new_project:
+default:
   target: ci
   outputs:
     ci:
