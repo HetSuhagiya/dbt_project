@@ -1,41 +1,83 @@
+# Olist E-commerce Analytics (dbt + BigQuery)
 
-## Development Log
+A layered dbt project that turns raw Olist e-commerce data into tested,
+analysis-ready tables in BigQuery, with automated CI on every pull request.
 
-### 20/11/2026 | Initial Setup & Staging Models
+![Lineage graph](docs/images/lineage.png)
 
-#### 1. Environment Setup
-- Connected dbt to Google BigQuery and configured the relevant project and dataset.
-- Uploaded the Olist e-commerce dataset into BigQuery.
-- Connected dbt to a new GitHub repository for version control.
+## Business questions
+The marts answer:
+- How do orders, revenue and average order value change month by month?
+- How long do deliveries take, and how are they spread across speed buckets?
+- Who are the repeat customers, and what is their lifetime revenue?
 
-#### 2. Project Initialisation
-- Initialised the dbt project, generating the default directory structure, including `models/`, `seeds/`, and other configuration files.
-- Created a separate `staging` branch in GitHub to develop and test changes before merging them into `main`.
-- Executed `dbt run` to build the two default example models.
-- Confirmed that both models ran successfully, validating the connection between dbt and BigQuery.
+## Data
+[Olist Brazilian E-Commerce Public Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
+from Kaggle (about 100k orders, 2016-2018). Credit to Olist. [Check the licence on the Kaggle page.]
+Seven raw tables are loaded into the BigQuery dataset `olist_raw`.
 
-#### 3. Source Configuration
-- Created a `staging/` directory inside `models/` to organise the staging layer.
-- Added `_sources.yml` to declare the raw Olist tables stored in BigQuery.
-- Configured source references to allow staging models to access raw tables using dbt's `source()` function.
+## Architecture
+```
+olist_raw (BigQuery)  ->  staging (views)  ->  marts (tables)  ->  dashboards
+```
 
-#### 4. Staging Model Development
-- Created SQL staging models for the relevant Olist source tables.
-- Standardised column names and converted fields to appropriate data types using SQL transformations.
-- Used dbt's `source()` function to reference the declared BigQuery source tables.
+| Layer | Models | Purpose |
+|---|---|---|
+| Staging | `stg_olist__*` (7 models) | Rename, cast types, light cleaning only |
+| Marts | `fct_orders`, `dim_customers`, `fct_monthly_sales` | Joined, business-ready tables |
 
-#### 5. Data Quality Testing
-- Added data quality tests in the staging YAML configuration.
-- Configured `unique` and `not_null` tests for key identifiers in the customers, products, and sellers models.
-- Added a `relationships` test to validate that order IDs in the order items model exist in the orders model.
+Dashboards should read only the marts.
 
-#### 6. Issues Encountered
-**Issue: Tests executed before models existed in BigQuery.**
+## What's in the project
+| dbt feature | Where | Why |
+|---|---|---|
+| Sources | `models/staging/_sources.yml` | Declares raw tables |
+| Incremental model | `fct_orders` | Merge on `order_id`, partitioned by date, 7-day lookback for late changes |
+| Seed | `brazil_states` | State code to name and region lookup |
+| Macro | `delivery_speed_bucket` | Reusable fast / standard / slow labelling |
+| Snapshot | `snap_products` | Tracks product attribute changes (SCD Type 2) |
+| Package | `dbt_utils` | Composite-key and range tests |
+| Data tests | `_staging.yml`, `_marts.yml` | unique, not_null, relationships, accepted_values |
+| Singular test | `assert_fct_orders_revenue_matches_items` | Revenue in the mart reconciles to raw order items |
+| Unit test | `test_fct_monthly_sales_aggregation` | Checks monthly logic on invented rows |
+| CI | `.github/workflows/dbt_ci.yml` | `dbt build` on every pull request |
 
-- Encountered an issue where dbt attempted to test models that had not yet been materialised in BigQuery.
-- Identified the model build order as the cause.
+## Design decisions
+- **Grain:** `fct_orders` is one row per order. `dim_customers` is one row per
+  `customer_unique_id`, because Olist creates a new `customer_id` for every order.
+- **No fan-out:** items and payments are summed to one row per order before joining.
+- **Excluded orders:** `fct_monthly_sales` leaves out canceled and unavailable orders.
+- **Lookback trade-off:** the incremental model re-reads the last 7 days, so changes
+  older than that are not picked up.
+- **Snapshot:** Olist is a fixed dataset, so [I simulated one product change to demonstrate the snapshot].
+- **Sparse start:** the first few months of 2016 contain very few orders.
 
-**Next Step:**
-- Build the staging models before running the configured tests.
-- Use `dbt build` to execute models and their associated tests in dependency order.
-- Validate the staging layer before proceeding to intermediate transformations.
+## Problems my tests and CI caught
+1. **Canceled orders inflated revenue.** My unit test for `fct_monthly_sales` failed because
+   [what the bug was]. I fixed it by [fix].
+2. **Seed header with spaces.** `state_code, state_name, region` passed in the dbt platform
+   but failed in CI, because [the platform trimmed the spaces and dbt Core did not]. Fixed by [fix].
+3. **Misplaced YAML.** Two tests were indented at model level, so they never ran. dbt showed
+   "Did not find matching node" warnings. I moved them under `fct_orders` columns.
+4. **Beta dbt in CI.** CI installed `dbt 1.13.0-b1`, so I pinned `dbt-core<1.13`.
+
+## CI
+On every pull request into `main`, GitHub Actions installs dbt on a clean runner,
+connects to BigQuery with a service account (key stored as a GitHub secret), and runs
+`dbt build` into a separate `dbt_ci` dataset.
+
+![CI passing](docs/images/ci-green.png)
+
+## Run it yourself
+```bash
+pip install "dbt-core>=1.10,<1.13" "dbt-bigquery>=1.10,<1.13"
+dbt deps
+dbt build
+```
+Needs a BigQuery project with the raw tables in `olist_raw` and a `profiles.yml`.
+
+## Next steps
+- Synthetic ad-spend seed for ROAS and CAC
+- Looker Studio dashboard on the marts
+- `dim_products` built from the current snapshot rows
+- Scheduled production job and branch protection
