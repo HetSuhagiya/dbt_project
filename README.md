@@ -16,7 +16,7 @@ The marts answer:
 
 ## Data
 [Olist Brazilian E-Commerce Public Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
-from Kaggle (about 100k orders, 2016-2018).![Uploading Lineage_2.png…]()
+from Kaggle (about 100k orders, 2016-2018).
 
 Seven raw tables are loaded into the BigQuery dataset `olist_raw`.
 
