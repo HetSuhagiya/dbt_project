@@ -25,7 +25,7 @@ with orders as (
             order_id,
             count(*) as item_count,
             sum(price) as items_revenue,
-            sum(freight_value) as freight_total,
+            sum(freight_value) as freight_total
         from {{ ref("stg_olist__order_items") }}
         group by order_id
     ),
@@ -37,7 +37,7 @@ with orders as (
     ),
 
     states as (
-        select * from 
+        select state_code, state_name, region from 
         {{ ref('brazil_states') }}
     )
 
