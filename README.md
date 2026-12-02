@@ -70,7 +70,7 @@ On every pull request into `main`, GitHub Actions installs dbt on a clean runner
 connects to BigQuery with a service account (key stored as a GitHub secret), and runs
 `dbt build` into a separate `dbt_ci` dataset.
 
-![CI passing](docs/images/ci-green.png)
+<img width="885" height="357" alt="CleanShot 2026-12-02 at 9 35 13 PM" src="https://github.com/user-attachments/assets/0663125d-11a8-4c92-a48b-24d28750086d" />
 
 ## Run it yourself
 ```bash
